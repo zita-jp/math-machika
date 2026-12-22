@@ -1,0 +1,910 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>まちかちゃんの うさぎさん さんすう</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Zen Maru Gothic -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet">
+  <!-- Tone.js for cute sound effects -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: 'Zen Maru Gothic', sans-serif;
+      background-color: #fff0f5;
+      background-image:
+        radial-gradient(#ffd1e3 15%, transparent 16%),
+        radial-gradient(#ffe3ee 15%, transparent 16%);
+      background-size: 40px 40px;
+      background-position: 0 0, 20px 20px;
+      color: #6b3b52;
+      margin: 0;
+      padding: 0;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* ぷっくり可愛いボタン */
+    .btn-cute {
+      transition: transform 0.12s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.12s ease;
+      box-shadow: 0 6px 0 #f48fb1, 0 10px 18px rgba(244, 143, 177, 0.35);
+    }
+    .btn-cute:active {
+      transform: translateY(5px);
+      box-shadow: 0 1px 0 #f48fb1, 0 4px 8px rgba(244, 143, 177, 0.25);
+    }
+
+    .btn-choice {
+      transition: transform 0.15s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.15s ease, background-color 0.2s;
+      box-shadow: 0 7px 0 #f8bbd0, 0 8px 16px rgba(244, 143, 177, 0.28);
+    }
+    .btn-choice:active:not(:disabled) {
+      transform: translateY(5px) scale(0.97);
+      box-shadow: 0 2px 0 #f8bbd0;
+    }
+
+    .btn-level {
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+      box-shadow: 0 5px 0 rgba(236, 112, 160, 0.45);
+    }
+    .btn-level:active {
+      transform: translateY(4px);
+      box-shadow: 0 1px 0 rgba(236, 112, 160, 0.45);
+    }
+
+    /* ウサギさんのアニメーション */
+    @keyframes float {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-6px); }
+    }
+    .bunny-idle {
+      animation: float 3s ease-in-out infinite;
+    }
+
+    @keyframes jumpHappy {
+      0%, 100% { transform: translateY(0) scale(1, 1); }
+      20% { transform: translateY(4px) scale(1.08, 0.92); }
+      50% { transform: translateY(-28px) scale(0.95, 1.08); }
+      80% { transform: translateY(0) scale(1.05, 0.95); }
+    }
+    .bunny-happy {
+      animation: jumpHappy 0.6s ease-in-out 2;
+    }
+
+    @keyframes shakeSoft {
+      0%, 100% { transform: translateX(0) rotate(0deg); }
+      25% { transform: translateX(-6px) rotate(-4deg); }
+      75% { transform: translateX(6px) rotate(4deg); }
+    }
+    .bunny-sad {
+      animation: shakeSoft 0.4s ease-in-out 2;
+    }
+
+    /* まばたきアニメーション */
+    @keyframes blink {
+      0%, 92%, 100% { transform: scaleY(1); }
+      96% { transform: scaleY(0.1); }
+    }
+    .bunny-eye {
+      transform-origin: center;
+      animation: blink 4s infinite;
+    }
+
+    /* 耳のピクピクアニメーション */
+    @keyframes earWiggleLeft {
+      0%, 85%, 100% { transform: rotate(0deg); }
+      90% { transform: rotate(-8deg); }
+      95% { transform: rotate(4deg); }
+    }
+    @keyframes earWiggleRight {
+      0%, 85%, 100% { transform: rotate(0deg); }
+      90% { transform: rotate(8deg); }
+      95% { transform: rotate(-4deg); }
+    }
+    .ear-left {
+      transform-origin: 65px 80px;
+      animation: earWiggleLeft 5s infinite;
+    }
+    .ear-right {
+      transform-origin: 135px 80px;
+      animation: earWiggleRight 5s infinite;
+    }
+
+    /* 吹き出しの尻尾 */
+    .speech-bubble::after {
+      content: '';
+      position: absolute;
+      bottom: -12px;
+      left: 50%;
+      transform: translateX(-50%);
+      border-width: 12px 10px 0;
+      border-style: solid;
+      border-color: #ffffff transparent transparent transparent;
+      filter: drop-shadow(0 3px 0 #f8bbd0);
+    }
+
+    /* 紙吹雪（キラキラ） */
+    .confetti {
+      position: fixed;
+      top: -20px;
+      pointer-events: none;
+      z-index: 100;
+      animation: fall linear forwards;
+    }
+    @keyframes fall {
+      to {
+        transform: translateY(110vh) rotate(720deg);
+        opacity: 0;
+      }
+    }
+
+    /* ハートが光るアニメーション */
+    @keyframes heartPop {
+      0% { transform: scale(1); }
+      50% { transform: scale(1.4); }
+      100% { transform: scale(1); }
+    }
+    .heart-active {
+      animation: heartPop 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    /* はなまるスタンプ登場 */
+    @keyframes stampIn {
+      0% { transform: scale(2.5) rotate(-25deg); opacity: 0; }
+      70% { transform: scale(0.92) rotate(5deg); opacity: 1; }
+      100% { transform: scale(1) rotate(0deg); opacity: 1; }
+    }
+    .hanamaru-stamp {
+      animation: stampIn 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+    }
+
+    /* カードのふわふわボーダー */
+    .cute-card {
+      background: rgba(255, 255, 255, 0.94);
+      border: 4px solid #ffb6d3;
+      box-shadow: 0 12px 28px rgba(244, 143, 177, 0.25);
+    }
+
+    /* 画面切り替えアニメーション */
+    .screen {
+      display: none;
+    }
+    .screen.active {
+      display: flex;
+      animation: fadeIn 0.3s ease;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* 正解エフェクトの揺れ */
+    @keyframes wrongWobble {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-8px); }
+      40% { transform: translateX(8px); }
+      60% { transform: translateX(-5px); }
+      80% { transform: translateX(5px); }
+    }
+    .animate-wrong {
+      animation: wrongWobble 0.4s ease;
+    }
+  </style>
+</head>
+<body class="flex flex-col items-center justify-start min-h-screen px-3 py-3 sm:py-5">
+
+  <!-- 背景のデコレーション（固定・タップ透過） -->
+  <div class="fixed inset-0 pointer-events-none overflow-hidden z-0 opacity-60">
+    <span class="absolute top-6 left-4 text-2xl">🌸</span>
+    <span class="absolute top-16 right-6 text-xl">✨</span>
+    <span class="absolute bottom-20 left-5 text-2xl">🎀</span>
+    <span class="absolute bottom-10 right-5 text-2xl">🌷</span>
+    <span class="absolute top-1/2 left-2 text-lg">💖</span>
+    <span class="absolute top-1/3 right-3 text-lg">⭐</span>
+  </div>
+
+  <!-- メインコンテナ（スマホ縦画面最適化） -->
+  <div class="relative z-10 w-full max-w-md flex flex-col gap-3">
+
+    <!-- ヘッダーバー（常に表示） -->
+    <header class="flex items-center justify-between bg-white/90 backdrop-blur border-2 border-pink-200 rounded-full px-3 py-2 shadow-sm">
+      <button id="btn-home" onclick="goHome()" class="flex items-center gap-1 bg-pink-100 hover:bg-pink-200 text-pink-600 font-bold text-sm px-3 py-1.5 rounded-full active:scale-95 transition">
+        <span>🏠</span>
+        <span>ホーム</span>
+      </button>
+
+      <div class="flex items-center gap-1.5">
+        <button id="btn-sticker-book" onclick="openStickerBook()" class="flex items-center gap-1 bg-amber-100 hover:bg-amber-200 text-amber-700 font-bold text-sm px-3 py-1.5 rounded-full border border-amber-300 active:scale-95 transition">
+          <span>📒</span>
+          <span>シールちょう</span>
+        </button>
+
+        <button id="btn-sound" onclick="toggleSound()" class="flex items-center justify-center w-9 h-9 bg-pink-100 hover:bg-pink-200 text-pink-600 rounded-full border border-pink-300 active:scale-95 transition" aria-label="おとのきりかえ">
+          <span id="sound-icon" class="text-lg">🔊</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- ==========================================
+         1. ホーム画面（レベル選択）
+    =========================================== -->
+    <main id="screen-home" class="screen active flex-col items-center gap-4">
+      <!-- タイトル -->
+      <div class="text-center mt-1">
+        <div class="inline-flex items-center gap-1 bg-white px-3 py-1 rounded-full border-2 border-pink-300 text-pink-500 text-xs font-bold shadow-sm mb-1.5">
+          <span>🎀</span>
+          <span>まちかちゃん せんよう</span>
+          <span>🎀</span>
+        </div>
+        <h1 class="text-3xl font-black text-pink-500 drop-shadow-sm tracking-wide">
+          うさぎさん さんすう
+        </h1>
+      </div>
+
+      <!-- 吹き出し＋ウサギさん -->
+      <div class="flex flex-col items-center w-full">
+        <div id="home-bubble" class="speech-bubble relative bg-white border-4 border-pink-200 rounded-3xl px-5 py-3 text-center font-bold text-pink-600 text-base shadow-sm max-w-[92%] mb-2">
+          まちかちゃん、こんにちは！<br>きょうも いっしょに あそぼうね♪
+        </div>
+        <div class="w-32 h-32 cursor-pointer" onclick="greetMachika()">
+          <!-- 共通ウサギSVGをJSで挿入またはここに配置 -->
+          <div id="bunny-home-container" class="w-full h-full"></div>
+        </div>
+      </div>
+
+      <!-- レベル選択カード -->
+      <div class="cute-card w-full rounded-[2rem] p-4 flex flex-col gap-3">
+        <h2 class="text-center text-pink-500 font-black text-lg flex items-center justify-center gap-2">
+          <span>🌸</span>
+          <span>コースを えらんでね</span>
+          <span>🌸</span>
+        </h2>
+
+        <button onclick="startLevel(1)" class="btn-level w-full bg-gradient-to-r from-pink-300 to-pink-400 text-white rounded-2xl px-4 py-3 flex items-center justify-between text-left border-2 border-white">
+          <div class="flex items-center gap-3">
+            <span class="bg-white text-pink-500 w-9 h-9 rounded-full flex items-center justify-center font-black text-lg shadow-inner">1</span>
+            <div>
+              <div class="font-black text-base leading-tight">2けたの たしざん</div>
+              <div class="text-xs text-pink-50 font-bold">れい：12 ＋ 5、24 ＋ 13</div>
+            </div>
+          </div>
+          <span class="text-2xl">🌷</span>
+        </button>
+
+        <button onclick="startLevel(2)" class="btn-level w-full bg-gradient-to-r from-rose-300 to-pink-400 text-white rounded-2xl px-4 py-3 flex items-center justify-between text-left border-2 border-white">
+          <div class="flex items-center gap-3">
+            <span class="bg-white text-rose-500 w-9 h-9 rounded-full flex items-center justify-center font-black text-lg shadow-inner">2</span>
+            <div>
+              <div class="font-black text-base leading-tight">2けたの たしざん・ひきざん</div>
+              <div class="text-xs text-pink-50 font-bold">くりあがり・くりさがり あり</div>
+            </div>
+          </div>
+          <span class="text-2xl">🍓</span>
+        </button>
+
+        <button onclick="startLevel(3)" class="btn-level w-full bg-gradient-to-r from-fuchsia-300 to-pink-400 text-white rounded-2xl px-4 py-3 flex items-center justify-between text-left border-2 border-white">
+          <div class="flex items-center gap-3">
+            <span class="bg-white text-fuchsia-500 w-9 h-9 rounded-full flex items-center justify-center font-black text-lg shadow-inner">3</span>
+            <div>
+              <div class="font-black text-base leading-tight">3けたの たしざん</div>
+              <div class="text-xs text-pink-50 font-bold">れい：120 ＋ 30、145 ＋ 23</div>
+            </div>
+          </div>
+          <span class="text-2xl">🎀</span>
+        </button>
+
+        <button onclick="startLevel(4)" class="btn-level w-full bg-gradient-to-r from-purple-300 to-pink-400 text-white rounded-2xl px-4 py-3 flex items-center justify-between text-left border-2 border-white">
+          <div class="flex items-center gap-3">
+            <span class="bg-white text-purple-500 w-9 h-9 rounded-full flex items-center justify-center font-black text-lg shadow-inner">4</span>
+            <div>
+              <div class="font-black text-base leading-tight">3けたの ひきざん</div>
+              <div class="text-xs text-pink-50 font-bold">れい：250 － 30、340 － 120</div>
+            </div>
+          </div>
+          <span class="text-2xl">🦄</span>
+        </button>
+
+        <button onclick="startLevel(5)" class="btn-level w-full bg-gradient-to-r from-amber-300 to-pink-400 text-white rounded-2xl px-4 py-3 flex items-center justify-between text-left border-2 border-white">
+          <div class="flex items-center gap-3">
+            <span class="bg-white text-amber-500 w-9 h-9 rounded-full flex items-center justify-center font-black text-lg shadow-inner">5</span>
+            <div>
+              <div class="font-black text-base leading-tight">かんたんな かけざん</div>
+              <div class="text-xs text-pink-50 font-bold">2のだん・3のだん・5のだん</div>
+            </div>
+          </div>
+          <span class="text-2xl">👑</span>
+        </button>
+      </div>
+    </main>
+
+    <!-- ==========================================
+         2. クイズ画面
+    =========================================== -->
+    <section id="screen-quiz" class="screen flex-col items-center gap-3">
+      <!-- レベル表示＆進捗ハート -->
+      <div class="w-full bg-white/90 border-2 border-pink-200 rounded-full px-4 py-2 flex items-center justify-between shadow-sm">
+        <span id="quiz-level-badge" class="bg-pink-400 text-white text-xs font-black px-3 py-1 rounded-full">
+          レベル1
+        </span>
+        <div id="progress-hearts" class="flex items-center gap-1.5 text-2xl">
+          <span class="opacity-30 transition-all">🤍</span>
+          <span class="opacity-30 transition-all">🤍</span>
+          <span class="opacity-30 transition-all">🤍</span>
+          <span class="opacity-30 transition-all">🤍</span>
+          <span class="opacity-30 transition-all">🤍</span>
+        </div>
+      </div>
+
+      <!-- 吹き出し＋ウサギさん -->
+      <div class="flex flex-col items-center w-full mt-1">
+        <div id="quiz-bubble" class="speech-bubble relative bg-white border-4 border-pink-200 rounded-3xl px-5 py-2.5 text-center font-bold text-pink-600 text-base shadow-sm max-w-[95%] min-h-[54px] flex items-center justify-center mb-1.5">
+          もんだいだよ！わかるかな？
+        </div>
+        <div class="w-28 h-28">
+          <div id="bunny-quiz-container" class="w-full h-full"></div>
+        </div>
+      </div>
+
+      <!-- 問題カード -->
+      <div class="cute-card w-full rounded-[2rem] p-5 flex flex-col items-center gap-5">
+        <div class="flex items-center gap-2 text-pink-400 font-bold text-sm">
+          <span>✨</span>
+          <span id="question-counter">だい 1 もん / 5 もん</span>
+          <span>✨</span>
+        </div>
+
+        <div id="question-text" class="text-4xl sm:text-5xl font-black text-pink-600 tracking-wider bg-pink-50 border-4 border-dashed border-pink-200 rounded-3xl w-full py-5 text-center shadow-inner">
+          12 ＋ 5 ＝ ？
+        </div>
+
+        <!-- 4択ボタン（2x2グリッドで大きく押しやすく） -->
+        <div id="choices-grid" class="grid grid-cols-2 gap-3.5 w-full">
+          <!-- JSで生成 -->
+        </div>
+      </div>
+    </section>
+
+    <!-- ==========================================
+         3. クリア画面（はなまる＆ごほうびシール）
+    =========================================== -->
+    <section id="screen-clear" class="screen flex-col items-center gap-4">
+      <div class="cute-card w-full rounded-[2rem] p-6 flex flex-col items-center gap-4 text-center relative overflow-hidden">
+        <!-- はなまるSVG -->
+        <div class="hanamaru-stamp relative w-40 h-40 flex items-center justify-center">
+          <svg viewBox="0 0 200 200" class="w-full h-full drop-shadow-md">
+            <!-- 花びら（ぐるぐる） -->
+            <circle cx="100" cy="40" r="24" fill="#ff6b9d" opacity="0.2"/>
+            <path d="M100,20 C115,20 125,35 120,48 C135,38 152,45 152,62 C168,58 180,72 172,88 C188,92 190,112 176,122 C188,135 178,155 162,155 C165,172 148,184 134,175 C128,190 108,192 100,178 C92,192 72,190 66,175 C52,184 35,172 38,155 C22,155 12,135 24,122 C10,112 12,92 28,88 C20,72 32,58 48,62 C48,45 65,38 80,48 C75,35 85,20 100,20 Z" fill="none" stroke="#ff4f8b" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+            <circle cx="100" cy="100" r="56" fill="#fff5f8" stroke="#ff4f8b" stroke-width="6"/>
+            <circle cx="100" cy="100" r="46" fill="none" stroke="#ff4f8b" stroke-width="4" stroke-dasharray="10,6"/>
+            <text x="100" y="96" text-anchor="middle" fill="#ff3b7f" font-size="24" font-weight="900">たいへん</text>
+            <text x="100" y="126" text-anchor="middle" fill="#ff3b7f" font-size="20" font-weight="900">よくできました</text>
+          </svg>
+        </div>
+
+        <h2 class="text-2xl font-black text-pink-500 leading-snug">
+          まちかちゃん、<br>ぜんもん せいかい！🎉
+        </h2>
+
+        <!-- もらったごほうびシール -->
+        <div class="bg-amber-50 border-4 border-amber-200 rounded-3xl px-6 py-4 w-full flex flex-col items-center gap-1 shadow-inner">
+          <div class="text-sm font-black text-amber-600">✨ ごほうびシール ゲット！ ✨</div>
+          <div id="earned-sticker-icon" class="text-7xl my-1 drop-shadow-md">🍰</div>
+          <div id="earned-sticker-name" class="text-lg font-black text-pink-600">いちごのケーキ</div>
+        </div>
+
+        <div class="flex flex-col gap-3 w-full mt-1">
+          <button onclick="retryCurrentLevel()" class="btn-cute w-full bg-pink-400 text-white font-black text-lg py-3.5 rounded-full border-2 border-white">
+            🔄 もういちど あそぶ
+          </button>
+          <button onclick="openStickerBook()" class="btn-cute w-full bg-amber-400 text-white font-black text-lg py-3.5 rounded-full border-2 border-white" style="box-shadow: 0 6px 0 #d97706;">
+            📒 シールちょうを みる
+          </button>
+          <button onclick="goHome()" class="w-full bg-pink-100 hover:bg-pink-200 text-pink-600 font-bold text-base py-3 rounded-full border-2 border-pink-200 active:scale-95 transition">
+            🏠 ほかの コースを えらぶ
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==========================================
+         4. シールちょう（モーダル風画面）
+    =========================================== -->
+    <section id="screen-stickers" class="screen flex-col items-center gap-4">
+      <div class="cute-card w-full rounded-[2rem] p-5 flex flex-col items-center gap-4">
+        <div class="text-center">
+          <h2 class="text-2xl font-black text-pink-500 flex items-center justify-center gap-2">
+            <span>📒</span>
+            <span>まちかちゃんの シールちょう</span>
+          </h2>
+          <p class="text-xs font-bold text-pink-400 mt-1">
+            あつめた シール：<span id="sticker-count" class="text-base text-pink-600 font-black">0</span> まい
+          </p>
+        </div>
+
+        <div id="sticker-grid" class="grid grid-cols-3 gap-3 w-full min-h-[160px] bg-pink-50/70 border-2 border-dashed border-pink-200 rounded-3xl p-4">
+          <!-- JSでシール一覧を表示 -->
+        </div>
+
+        <button onclick="goHome()" class="btn-cute w-full bg-pink-400 text-white font-black text-lg py-3.5 rounded-full border-2 border-white">
+          🏠 もどる
+        </button>
+      </div>
+    </section>
+
+  </div>
+
+  <!-- ==========================================
+       JavaScript ロジック
+  =========================================== -->
+  <script>
+    // --- アプリの状態管理 ---
+    const TOTAL_QUESTIONS = 5;
+    let soundEnabled = true;
+    let currentLevel = 1;
+    let currentQuestionIndex = 0;
+    let currentAnswer = 0;
+    let isLocked = false; // 連打防止
+
+    // ごほうびシールの種類
+    const STICKERS = [
+      { id: 'ribbon', icon: '🎀', name: 'ピンクのリボン' },
+      { id: 'cake', icon: '🍰', name: 'いちごのケーキ' },
+      { id: 'crown', icon: '👑', name: 'おひめさまのおうかん' },
+      { id: 'unicorn', icon: '🦄', name: 'ゆめかわユニコーン' },
+      { id: 'bouquet', icon: '💐', name: 'おはなのはなたば' },
+      { id: 'bunny', icon: '🐰', name: 'なかよしうさぎ' },
+      { id: 'heart', icon: '💖', name: 'キラキラハート' },
+      { id: 'strawberry', icon: '🍓', name: 'あま〜いいちご' },
+      { id: 'star', icon: '🌟', name: 'いちばんぼし' }
+    ];
+
+    const STORAGE_KEY = 'machika_math_stickers_v1';
+
+    // 可愛いウサギさんのSVGを生成する関数
+    function createBunnySVG(state = 'idle') {
+      const animClass = state === 'happy' ? 'bunny-happy' : state === 'sad' ? 'bunny-sad' : 'bunny-idle';
+      const mouthPath = state === 'happy'
+        ? 'M86,126 Q100,144 114,126 Z'
+        : state === 'sad'
+        ? 'M90,134 Q100,126 110,134'
+        : 'M88,125 Q94,132 100,124 Q106,132 112,125';
+
+      const mouthFill = state === 'happy' ? '#ff6b9d' : 'none';
+
+      return `
+        <svg viewBox="0 0 200 200" class="w-full h-full overflow-visible ${animClass}">
+          <!-- 左耳 -->
+          <g class="ear-left">
+            <ellipse cx="68" cy="52" rx="18" ry="42" fill="#ffffff" stroke="#ffb6d3" stroke-width="6" transform="rotate(-12 68 52)"/>
+            <ellipse cx="68" cy="54" rx="9" ry="26" fill="#ffcce0" transform="rotate(-12 68 54)"/>
+          </g>
+          <!-- 右耳 -->
+          <g class="ear-right">
+            <ellipse cx="132" cy="52" rx="18" ry="42" fill="#ffffff" stroke="#ffb6d3" stroke-width="6" transform="rotate(12 132 52)"/>
+            <ellipse cx="132" cy="54" rx="9" ry="26" fill="#ffcce0" transform="rotate(12 132 54)"/>
+          </g>
+          <!-- リボン（左耳の付け根） -->
+          <g transform="translate(52, 74) rotate(-20)">
+            <path d="M0,0 C-14,-12 -24,0 -16,12 C-8,18 0,6 0,0 Z" fill="#ff6b9d"/>
+            <path d="M0,0 C14,-12 24,0 16,12 C8,18 0,6 0,0 Z" fill="#ff6b9d"/>
+            <circle cx="0" cy="2" r="5" fill="#ffd1e3"/>
+          </g>
+          <!-- 顔 -->
+          <ellipse cx="100" cy="118" rx="64" ry="54" fill="#ffffff" stroke="#ffb6d3" stroke-width="6"/>
+          <!-- ほっぺ -->
+          <ellipse cx="64" cy="126" rx="11" ry="7" fill="#ff9ec2" opacity="0.7"/>
+          <ellipse cx="136" cy="126" rx="11" ry="7" fill="#ff9ec2" opacity="0.7"/>
+          <!-- おめめ -->
+          <g class="bunny-eye">
+            ${state === 'happy'
+              ? `<path d="M68,110 Q76,98 84,110" fill="none" stroke="#6b3b52" stroke-width="5" stroke-linecap="round"/>
+                 <path d="M116,110 Q124,98 132,110" fill="none" stroke="#6b3b52" stroke-width="5" stroke-linecap="round"/>`
+              : `<circle cx="76" cy="108" r="7.5" fill="#6b3b52"/>
+                 <circle cx="73.5" cy="105.5" r="2.5" fill="#ffffff"/>
+                 <circle cx="124" cy="108" r="7.5" fill="#6b3b52"/>
+                 <circle cx="121.5" cy="105.5" r="2.5" fill="#ffffff"/>`
+            }
+          </g>
+          <!-- お鼻 -->
+          <ellipse cx="100" cy="118" rx="5.5" ry="4" fill="#ff7aa8"/>
+          <!-- おくち -->
+          <path d="${mouthPath}" fill="${mouthFill}" stroke="#6b3b52" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+          <!-- ハート（嬉しいとき） -->
+          ${state === 'happy' ? `<text x="150" y="75" font-size="28">💖</text><text x="20" y="85" font-size="22">✨</text>` : ''}
+        </svg>
+      `;
+    }
+
+    function updateBunny(containerId, state = 'idle') {
+      const el = document.getElementById(containerId);
+      if (el) {
+        el.innerHTML = createBunnySVG(state);
+      }
+    }
+
+    // --- 音声（Web Speech API）と効果音（Tone.js） ---
+    let synth = null;
+    function initAudio() {
+      if (!synth && typeof Tone !== 'undefined') {
+        synth = new Tone.PolySynth(Tone.Synth, {
+          oscillator: { type: 'triangle' },
+          envelope: { attack: 0.02, decay: 0.15, sustain: 0.1, release: 0.4 }
+        }).toDestination();
+        synth.volume.value = -8;
+      }
+    }
+
+    function playSoundEffect(type) {
+      if (!soundEnabled) return;
+      try {
+        initAudio();
+        if (Tone.context.state !== 'running') {
+          Tone.context.resume();
+        }
+        const now = Tone.now();
+        if (type === 'correct') {
+          synth.triggerAttackRelease('C5', '0.12', now);
+          synth.triggerAttackRelease('E5', '0.12', now + 0.1);
+          synth.triggerAttackRelease('G5', '0.25', now + 0.2);
+          synth.triggerAttackRelease('C6', '0.35', now + 0.32);
+        } else if (type === 'wrong') {
+          synth.triggerAttackRelease('E4', '0.15', now);
+          synth.triggerAttackRelease('D4', '0.25', now + 0.15);
+        } else if (type === 'clear') {
+          const notes = ['C5', 'D5', 'E5', 'G5', 'C6'];
+          notes.forEach((n, i) => synth.triggerAttackRelease(n, '0.22', now + i * 0.12));
+        } else if (type === 'tap') {
+          synth.triggerAttackRelease('G5', '0.08', now);
+        }
+      } catch (e) {
+        // 音声エラーは無視
+      }
+    }
+
+    function speak(text) {
+      if (!soundEnabled || !('speechSynthesis' in window)) return;
+      try {
+        window.speechSynthesis.cancel();
+        const utter = new SpeechSynthesisUtterance(text);
+        utter.lang = 'ja-JP';
+        utter.pitch = 1.45; // 可愛らしく高めの声
+        utter.rate = 1.02;  // 少しゆっくり聞き取りやすく
+        window.speechSynthesis.speak(utter);
+      } catch (e) {
+        // 非対応環境では何もしない
+      }
+    }
+
+    function toggleSound() {
+      soundEnabled = !soundEnabled;
+      const icon = document.getElementById('sound-icon');
+      icon.textContent = soundEnabled ? '🔊' : '🔇';
+      if (!soundEnabled && 'speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+      } else {
+        playSoundEffect('tap');
+        speak('おとを オンに したよ！');
+      }
+    }
+
+    function greetMachika() {
+      playSoundEffect('tap');
+      updateBunny('bunny-home-container', 'happy');
+      const msgs = [
+        'まちかちゃん、だーいすき！',
+        'ぴょんぴょん！いっしょに がんばろうね！',
+        'きょうも とっても かわいいね！'
+      ];
+      const msg = msgs[Math.floor(Math.random() * msgs.length)];
+      document.getElementById('home-bubble').innerHTML = msg;
+      speak(msg);
+      setTimeout(() => updateBunny('bunny-home-container', 'idle'), 1300);
+    }
+
+    // --- 画面遷移 ---
+    function showScreen(screenId) {
+      document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+      const target = document.getElementById(screenId);
+      if (target) target.classList.add('active');
+    }
+
+    function goHome() {
+      playSoundEffect('tap');
+      updateBunny('bunny-home-container', 'idle');
+      showScreen('screen-home');
+    }
+
+    // --- 問題生成ロジック（レベル1〜5） ---
+    function rand(min, max) {
+      return Math.floor(Math.random() * (max - min + 1)) + min;
+    }
+
+    function generateQuestion(level) {
+      let a, b, op, answer, text;
+
+      if (level === 1) {
+        // レベル1：2けたのたしざん（くり上がりなし中心・やさしい）
+        if (Math.random() < 0.5) {
+          a = rand(10, 40);
+          b = rand(1, 9);
+          while ((a % 10) + b >= 10) b = rand(1, 9);
+        } else {
+          const a1 = rand(1, 4), a0 = rand(1, 5);
+          const b1 = rand(1, 4), b0 = rand(1, 9 - a0);
+          a = a1 * 10 + a0;
+          b = b1 * 10 + b0;
+        }
+        op = '＋';
+        answer = a + b;
+        text = `${a} ＋ ${b} ＝ ？`;
+      } else if (level === 2) {
+        // レベル2：2けたのたしざん・ひきざん（くり上がり・くり下がりあり）
+        if (Math.random() < 0.5) {
+          a = rand(15, 58);
+          b = rand(14, 39);
+          op = '＋';
+          answer = a + b;
+          text = `${a} ＋ ${b} ＝ ？`;
+        } else {
+          a = rand(30, 85);
+          b = rand(11, a - 10);
+          op = '－';
+          answer = a - b;
+          text = `${a} － ${b} ＝ ？`;
+        }
+      } else if (level === 3) {
+        // レベル3：3けたのたしざん
+        if (Math.random() < 0.5) {
+          a = rand(11, 59) * 10;
+          b = rand(2, 9) * 10;
+        } else {
+          a = rand(110, 350);
+          b = rand(11, 49);
+        }
+        op = '＋';
+        answer = a + b;
+        text = `${a} ＋ ${b} ＝ ？`;
+      } else if (level === 4) {
+        // レベル4：3けたのひきざん
+        if (Math.random() < 0.5) {
+          a = rand(20, 69) * 10;
+          b = rand(2, 12) * 10;
+        } else {
+          a = rand(22, 48) * 10;
+          b = rand(11, 19) * 10;
+        }
+        op = '－';
+        answer = a - b;
+        text = `${a} － ${b} ＝ ？`;
+      } else {
+        // レベル5：かんたんなかけざん（2のだん・3のだん・5のだん）
+        const tables = [2, 3, 5];
+        a = tables[rand(0, tables.length - 1)];
+        b = rand(1, 9);
+        op = '×';
+        answer = a * b;
+        text = `${a} × ${b} ＝ ？`;
+      }
+
+      // 4択の選択肢を生成
+      const choices = new Set([answer]);
+      const offsets = level === 3 || level === 4 ? [-20, -10, -1, 1, 10, 20] : [-10, -3, -2, -1, 1, 2, 3, 10];
+
+      while (choices.size < 4) {
+        const diff = offsets[rand(0, offsets.length - 1)];
+        const wrong = answer + diff;
+        if (wrong > 0 && wrong !== answer) {
+          choices.add(wrong);
+        }
+      }
+
+      // シャッフル
+      const shuffled = Array.from(choices).sort(() => Math.random() - 0.5);
+      return { text, answer, choices: shuffled, a, b, op };
+    }
+
+    // --- ゲーム進行 ---
+    function startLevel(level) {
+      playSoundEffect('tap');
+      currentLevel = level;
+      currentQuestionIndex = 0;
+      document.getElementById('quiz-level-badge').textContent = `レベル ${level}`;
+      updateProgressHearts();
+      showScreen('screen-quiz');
+      loadNextQuestion();
+    }
+
+    function retryCurrentLevel() {
+      startLevel(currentLevel);
+    }
+
+    function updateProgressHearts() {
+      const container = document.getElementById('progress-hearts');
+      const spans = container.querySelectorAll('span');
+      spans.forEach((span, idx) => {
+        if (idx < currentQuestionIndex) {
+          span.textContent = '💖';
+          span.className = 'opacity-100 scale-110 transition-all heart-active';
+        } else {
+          span.textContent = '🤍';
+          span.className = 'opacity-40 transition-all';
+        }
+      });
+    }
+
+    function loadNextQuestion() {
+      isLocked = false;
+      const q = generateQuestion(currentLevel);
+      currentAnswer = q.answer;
+
+      document.getElementById('question-counter').textContent = `だい ${currentQuestionIndex + 1} もん / ${TOTAL_QUESTIONS} もん`;
+      document.getElementById('question-text').textContent = q.text;
+      updateBunny('bunny-quiz-container', 'idle');
+
+      const bubbleText = `${q.a} ${q.op === '＋' ? 'たす' : q.op === '－' ? 'ひく' : 'かける'} ${q.b} は、いくつかな？`;
+      document.getElementById('quiz-bubble').textContent = `まちかちゃん、わかるかな？`;
+      speak(bubbleText);
+
+      const grid = document.getElementById('choices-grid');
+      grid.innerHTML = '';
+      q.choices.forEach(num => {
+        const btn = document.createElement('button');
+        btn.className = 'btn-choice bg-white hover:bg-pink-50 text-pink-600 border-4 border-pink-200 rounded-3xl py-5 text-3xl font-black';
+        btn.textContent = num;
+        btn.onclick = () => checkAnswer(btn, num);
+        grid.appendChild(btn);
+      });
+    }
+
+    function checkAnswer(btn, selectedNum) {
+      if (isLocked) return;
+
+      if (selectedNum === currentAnswer) {
+        isLocked = true;
+        playSoundEffect('correct');
+        btn.classList.remove('bg-white', 'border-pink-200', 'text-pink-600');
+        btn.classList.add('bg-pink-400', 'border-white', 'text-white', 'scale-105');
+
+        updateBunny('bunny-quiz-container', 'happy');
+
+        const cheers = [
+          'まちかちゃん、すごいねー！',
+          'だいせいかい！やったぁ！',
+          'ぴんぽーん！よくわかったね！',
+          'さすが まちかちゃん！'
+        ];
+        const cheer = cheers[rand(0, cheers.length - 1)];
+        document.getElementById('quiz-bubble').textContent = cheer;
+        speak(cheer);
+
+        currentQuestionIndex++;
+        updateProgressHearts();
+
+        setTimeout(() => {
+          if (currentQuestionIndex >= TOTAL_QUESTIONS) {
+            showClearScreen();
+          } else {
+            loadNextQuestion();
+          }
+        }, 1600);
+      } else {
+        // 不正解：優しく「もういちど」選べる
+        playSoundEffect('wrong');
+        btn.classList.add('animate-wrong', 'bg-rose-50', 'opacity-60');
+        btn.disabled = true;
+
+        updateBunny('bunny-quiz-container', 'sad');
+        const msg = 'おしい！もういちど やってみよう！';
+        document.getElementById('quiz-bubble').textContent = msg;
+        speak(msg);
+
+        setTimeout(() => {
+          updateBunny('bunny-quiz-container', 'idle');
+        }, 1000);
+      }
+    }
+
+    // --- クリア画面＆紙吹雪 ---
+    function showClearScreen() {
+      playSoundEffect('clear');
+      launchConfetti();
+
+      // ランダムにごほうびシールを選ぶ
+      const sticker = STICKERS[rand(0, STICKERS.length - 1)];
+      document.getElementById('earned-sticker-icon').textContent = sticker.icon;
+      document.getElementById('earned-sticker-name').textContent = sticker.name;
+
+      // localStorageに保存
+      saveSticker(sticker);
+
+      showScreen('screen-clear');
+      speak(`まちかちゃん、ぜんもんせいかい！えらいね！ごほうびの、${sticker.name}のシールを あげるよ！`);
+    }
+
+    function launchConfetti() {
+      const emojis = ['🌸', '💖', '✨', '🎀', '⭐', '🌷'];
+      for (let i = 0; i < 36; i++) {
+        const el = document.createElement('div');
+        el.className = 'confetti';
+        el.textContent = emojis[rand(0, emojis.length - 1)];
+        el.style.left = rand(2, 96) + 'vw';
+        el.style.fontSize = rand(18, 30) + 'px';
+        el.style.animationDuration = (Math.random() * 2 + 2.2) + 's';
+        el.style.animationDelay = (Math.random() * 0.8) + 's';
+        document.body.appendChild(el);
+        setTimeout(() => el.remove(), 5000);
+      }
+    }
+
+    // --- シールちょう（localStorage） ---
+    function getSavedStickers() {
+      try {
+        const data = localStorage.getItem(STORAGE_KEY);
+        return data ? JSON.parse(data) : [];
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function saveSticker(sticker) {
+      try {
+        const list = getSavedStickers();
+        list.push({
+          ...sticker,
+          date: new Date().toLocaleDateString('ja-JP')
+        });
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+      } catch (e) {
+        // 保存できない環境では無視
+      }
+    }
+
+    function openStickerBook() {
+      playSoundEffect('tap');
+      const list = getSavedStickers();
+      document.getElementById('sticker-count').textContent = list.length;
+      const grid = document.getElementById('sticker-grid');
+      grid.innerHTML = '';
+
+      if (list.length === 0) {
+        grid.innerHTML = `
+          <div class="col-span-3 flex flex-col items-center justify-center py-8 text-pink-400 font-bold text-sm text-center gap-2">
+            <span class="text-4xl">🎀</span>
+            <span>まだ シールがないよ。<br>クイズに ちょうせんして<br>シールを あつめよう！</span>
+          </div>
+        `;
+      } else {
+        list.slice().reverse().forEach(item => {
+          const card = document.createElement('div');
+          card.className = 'bg-white border-2 border-pink-200 rounded-2xl p-2.5 flex flex-col items-center justify-center shadow-sm';
+          card.innerHTML = `
+            <span class="text-4xl drop-shadow-sm">${item.icon}</span>
+            <span class="text-[10px] font-bold text-pink-500 mt-1 text-center leading-tight">${item.name}</span>
+          `;
+          grid.appendChild(card);
+        });
+      }
+
+      showScreen('screen-stickers');
+      speak(`まちかちゃんが あつめた シールは、${list.length}まい だよ！`);
+    }
+
+    // --- 初期化 ---
+    window.addEventListener('DOMContentLoaded', () => {
+      updateBunny('bunny-home-container', 'idle');
+      updateBunny('bunny-quiz-container', 'idle');
+    });
+  </script>
+</body>
+</html>
